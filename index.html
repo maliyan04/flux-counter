@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Flux · Counter</title>
+    <style>
+        /* --- RESET --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        /* --- BODY with YOUR colors as background --- */
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #8ECAE6 0%, #E6AA8E 100%);
+            background-attachment: fixed;
+            position: relative;
+            overflow: hidden;
+            margin: 0;
+        }
+
+        /* --- DECORATIVE FLOATING ORBS --- */
+        body::before,
+        body::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.5;
+            z-index: 0;
+        }
+        body::before {
+            width: 450px;
+            height: 450px;
+            background: #8ECAE6;
+            top: -120px;
+            left: -120px;
+        }
+        body::after {
+            width: 450px;
+            height: 450px;
+            background: #E6AA8E;
+            bottom: -120px;
+            right: -120px;
+        }
+
+        /* --- SPLASH SCREEN (1 second) --- */
+        #splash {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #8ECAE6, #E6AA8E);
+            z-index: 999;
+            animation: splashFadeOut 0.6s ease 1s forwards;
+        }
+        @keyframes splashFadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; pointer-events: none; visibility: hidden; }
+        }
+        #splash h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #1a2a3a;
+            letter-spacing: 4px;
+            text-shadow: 0 4px 40px rgba(255, 255, 255, 0.3);
+            animation: splashIn 0.6s ease;
+        }
+        #splash p {
+            font-size: 1.3rem;
+            color: #1a2a3a;
+            opacity: 0.8;
+            margin-top: 0.5rem;
+            letter-spacing: 3px;
+            font-weight: 500;
+            animation: splashIn 0.6s ease 0.1s both;
+        }
+        @keyframes splashIn {
+            0% { opacity: 0; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* --- GLASS CARD --- */
+        .glass-card {
+            position: relative;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-radius: 3rem;
+            padding: 2.8rem 3rem 2rem;
+            max-width: 500px;
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.12);
+            text-align: center;
+            animation: cardAppear 0.6s ease 1.2s both;
+        }
+        @keyframes cardAppear {
+            0% { opacity: 0; transform: translateY(30px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- BRAND --- */
+        .brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.8rem;
+            margin-bottom: 0.2rem;
+        }
+        .brand h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: 8px;
+            color: #1a2a3a;
+            text-shadow: 0 2px 20px rgba(255, 255, 255, 0.3);
+        }
+        .brand .badge {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(4px);
+            padding: 0.2rem 1rem;
+            border-radius: 40px;
+            font-size: 0.6rem;
+            font-weight: 700;
+            color: #2C3E50;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* --- NUMBER: SOLID DARK for visibility --- */
+        .number-display {
+            font-size: 7.5rem;
+            font-weight: 900;
+            line-height: 1;
+            margin: 0.8rem 0 0.2rem;
+            color: #1a2a3a;
+            text-shadow: 0 2px 30px rgba(255, 255, 255, 0.3);
+            font-variant-numeric: tabular-nums;
+        }
+        .number-display.pop {
+            animation: popSpring 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes popSpring {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.18); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- STEP SELECTOR --- */
+        .step-section {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin: 1.8rem 0 2rem 0;
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(8px);
+            padding: 0.6rem 1.2rem;
+            border-radius: 60px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .step-label {
+            color: #2C3E50;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-right: 0.3rem;
+            opacity: 0.6;
+        }
+        .step-btn {
+            background: transparent;
+            border: none;
+            color: #2C3E50;
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 5px 14px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.15s;
+            font-family: inherit;
+            opacity: 0.6;
+        }
+        .step-btn:hover {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.4);
+        }
+        .step-btn.active {
+            opacity: 1;
+            background: #8ECAE6;
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(142, 202, 230, 0.4);
+        }
+        .step-custom-input {
+            width: 48px;
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 30px;
+            color: #1a2a3a;
+            font-weight: 700;
+            font-size: 0.95rem;
+            padding: 5px 0;
+            text-align: center;
+            font-family: inherit;
+            outline: none;
+            backdrop-filter: blur(4px);
+        }
+        .step-custom-input:focus {
+            border-color: #8ECAE6;
+            box-shadow: 0 0 0 3px rgba(142, 202, 230, 0.25);
+        }
+
+        /* --- ACTION BUTTONS --- */
+        .action-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 0.8rem;
+            margin-bottom: 1.2rem;
+        }
+        .action-btn {
+            padding: 16px 0;
+            border: none;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: 0.12s;
+            font-family: inherit;
+            color: #fff;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.06);
+        }
+        .action-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 rgba(0, 0, 0, 0.06);
+        }
+        .action-btn.increment {
+            background: #8ECAE6;
+        }
+        .action-btn.increment:hover {
+            background: #7bb9d6;
+        }
+        .action-btn.decrement {
+            background: #E6AA8E;
+        }
+        .action-btn.decrement:hover {
+            background: #d69a7e;
+        }
+        .action-btn.reset {
+            background: #2C3E50;
+            font-size: 1.3rem;
+        }
+        .action-btn.reset:hover {
+            background: #1a2a3a;
+        }
+
+        /* --- UTILITY ROW --- */
+        .utility-row {
+            display: flex;
+            justify-content: center;
+            gap: 0.8rem;
+        }
+        .util-btn {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #2C3E50;
+            padding: 10px 0;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.15s;
+            font-family: inherit;
+            letter-spacing: 0.5px;
+        }
+        .util-btn:hover {
+            background: rgba(255, 255, 255, 0.5);
+            border-color: #8ECAE6;
+        }
+        .util-btn.danger:hover {
+            border-color: #E6AA8E;
+            color: #c0392b;
+        }
+
+        /* --- HINT --- */
+        .hint {
+            margin-top: 1.8rem;
+            color: rgba(44, 62, 80, 0.4);
+            font-size: 0.7rem;
+            letter-spacing: 0.5px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            padding-top: 1.5rem;
+        }
+        .hint kbd {
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(4px);
+            padding: 2px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #2C3E50;
+            font-family: inherit;
+            font-size: 0.65rem;
+            opacity: 0.6;
+        }
+
+        /* --- FOOTER CREDIT --- */
+        .footer-credit {
+            margin-top: 1.5rem;
+            font-size: 0.7rem;
+            color: rgba(44, 62, 80, 0.35);
+            letter-spacing: 1px;
+            font-weight: 500;
+        }
+        .footer-credit span {
+            color: #1a2a3a;
+            opacity: 0.5;
+        }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 480px) {
+            .glass-card { padding: 2rem 1.5rem; }
+            .number-display { font-size: 5rem; }
+            .action-btn { font-size: 1.6rem; padding: 14px 0; }
+            .step-section { padding: 0.5rem 0.8rem; gap: 0.3rem; }
+            .step-btn { font-size: 0.75rem; padding: 4px 10px; }
+            .brand h1 { font-size: 1.4rem; letter-spacing: 4px; }
+            .brand .badge { font-size: 0.5rem; padding: 0.1rem 0.7rem; }
+            #splash h1 { font-size: 2.2rem; }
+            #splash p { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SPLASH SCREEN (1 second) -->
+    <div id="splash">
+        <h1>✦ Made by</h1>
+        <p>Muhammad Aliyan</p>
+    </div>
+
+    <!-- MAIN GLASS CARD -->
+    <div class="glass-card">
+        <!-- BRAND -->
+        <div class="brand">
+            <h1>FLUX</h1>
+            <span class="badge">counter</span>
+        </div>
+
+        <!-- NUMBER -->
+        <div class="number-display" id="numberDisplay">0</div>
+
+        <!-- STEP SELECTOR -->
+        <div class="step-section">
+            <span class="step-label">STEP</span>
+            <button class="step-btn active" data-step="1">+1</button>
+            <button class="step-btn" data-step="5">+5</button>
+            <button class="step-btn" data-step="10">+10</button>
+            <input type="number" class="step-custom-input" id="customStepInput" value="1" min="1" max="999" />
+        </div>
+
+        <!-- ACTION BUTTONS -->
+        <div class="action-grid">
+            <button class="action-btn decrement" id="decBtn">−</button>
+            <button class="action-btn reset" id="resetBtn">⟲</button>
+            <button class="action-btn increment" id="incBtn">+</button>
+        </div>
+
+        <!-- UTILITY ROW -->
+        <div class="utility-row">
+            <button class="util-btn" id="saveBtn">💾 Save</button>
+            <button class="util-btn" id="loadBtn">📂 Load</button>
+            <button class="util-btn danger" id="clearBtn">✕ Clear</button>
+        </div>
+
+        <!-- KEYBOARD HINT -->
+        <div class="hint">
+            <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> &bull; <kbd>R</kbd> reset
+        </div>
+
+        <!-- FOOTER CREDIT -->
+        <div class="footer-credit">
+            Made with <span style="color:#E6AA8E;">♥</span> by <span>Muhammad Aliyan</span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // --- DOM REFS ---
+            const display = document.getElementById('numberDisplay');
+            const incBtn = document.getElementById('incBtn');
+            const decBtn = document.getElementById('decBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const saveBtn = document.getElementById('saveBtn');
+            const loadBtn = document.getElementById('loadBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const stepBtns = document.querySelectorAll('.step-btn');
+            const customStepInput = document.getElementById('customStepInput');
+
+            // --- STATE ---
+            let count = 0;
+            let step = 1;
+
+            // --- HELPERS ---
+            function updateDisplay(animate = true) {
+                display.textContent = count;
+                if (animate) {
+                    display.classList.remove('pop');
+                    // Force reflow to restart animation
+                    void display.offsetWidth;
+                    display.classList.add('pop');
+                }
+                // Auto-save to localStorage
+                localStorage.setItem('fluxCounterValue', count.toString());
+            }
+
+            function getStep() {
+                const customVal = parseInt(customStepInput.value);
+                if (!isNaN(customVal) && customVal > 0) {
+                    return customVal;
+                }
+                return step;
+            }
+
+            function setActiveStep(activeVal) {
+                stepBtns.forEach(btn => {
+                    const btnVal = parseInt(btn.dataset.step);
+                    btn.classList.toggle('active', btnVal === activeVal);
+                });
+            }
+
+            // --- ACTIONS ---
+            function increment() {
+                count += getStep();
+                updateDisplay(true);
+            }
+
+            function decrement() {
+                count -= getStep();
+                updateDisplay(true);
+            }
+
+            function resetCounter() {
+                count = 0;
+                updateDisplay(true);
+            }
+
+            function saveCounter() {
+                localStorage.setItem('fluxCounterValue', count.toString());
+                alert(`✅ Flux saved! Current value: ${count}`);
+            }
+
+            function loadCounter() {
+                const saved = localStorage.getItem('fluxCounterValue');
+                if (saved !== null) {
+                    count = parseInt(saved) || 0;
+                    updateDisplay(true);
+                    alert(`📂 Loaded: ${count}`);
+                } else {
+                    alert('ℹ️ No saved count found. Starting from 0.');
+                    count = 0;
+                    updateDisplay(true);
+                }
+            }
+
+            function clearCounter() {
+                if (confirm('⚠️ Permanently delete the saved count?')) {
+                    localStorage.removeItem('fluxCounterValue');
+                    count = 0;
+                    updateDisplay(true);
+                    alert('🗑️ Flux cleared!');
+                }
+            }
+
+            // --- EVENT LISTENERS ---
+            incBtn.addEventListener('click', increment);
+            decBtn.addEventListener('click', decrement);
+            resetBtn.addEventListener('click', resetCounter);
+            saveBtn.addEventListener('click', saveCounter);
+            loadBtn.addEventListener('click', loadCounter);
+            clearBtn.addEventListener('click', clearCounter);
+
+            // Step preset buttons
+            stepBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const val = parseInt(btn.dataset.step);
+                    step = val;
+                    customStepInput.value = val;
+                    setActiveStep(val);
+                    // Trigger a mini pop on the number when step changes
+                    display.classList.remove('pop');
+                    void display.offsetWidth;
+                    display.classList.add('pop');
+                });
+            });
+
+            // Custom step input
+            customStepInput.addEventListener('change', () => {
+                const val = parseInt(customStepInput.value);
+                if (!isNaN(val) && val > 0) {
+                    step = val;
+                    setActiveStep(val);
+                } else {
+                    // If invalid, revert to current step
+                    customStepInput.value = step;
+                }
+            });
+
+            // Live highlight update while typing
+            customStepInput.addEventListener('input', () => {
+                const val = parseInt(customStepInput.value);
+                if (!isNaN(val) && val > 0) {
+                    stepBtns.forEach(btn => {
+                        btn.classList.toggle('active', parseInt(btn.dataset.step) === val);
+                    });
+                }
+            });
+
+            // --- KEYBOARD SHORTCUTS ---
+            document.addEventListener('keydown', (e) => {
+                // Prevent page scroll with arrows
+                if (['ArrowLeft', 'ArrowRight', 'r', 'R'].includes(e.key)) {
+                    e.preventDefault();
+                }
+
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                    increment();
+                } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                    decrement();
+                } else if (e.key === 'r' || e.key === 'R') {
+                    resetCounter();
+                }
+            });
+
+            // --- INIT ---
+            // Load from localStorage on start
+            const savedVal = localStorage.getItem('fluxCounterValue');
+            if (savedVal !== null) {
+                count = parseInt(savedVal) || 0;
+            } else {
+                count = 0;
+            }
+
+            updateDisplay(false); // No pop animation on first load
+            setActiveStep(1);
+            customStepInput.value = 1;
+            step = 1;
+
+            // Remove any leftover pop class after initial render
+            setTimeout(() => {
+                display.classList.remove('pop');
+            }, 100);
+
+            console.log('⚡ Flux loaded. Count:', count);
+        })();
+    </script>
+
+</body>
+</html>
